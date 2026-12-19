@@ -69,6 +69,12 @@ With `TRANSPORT=http` the server listens on `http://127.0.0.1:3100/mcp`, for pro
 
 The saved key is not shown in the conversation, but it is an ordinary file. An assistant that can also read files or run commands on your computer could open it. Revoke a key at any time on the [API Keys](https://www.datalinkapis.com/dashboard/keys) page, and delete `~/.datalink/credentials` to remove it from the computer.
 
+## Privacy Policy
+
+The server sends what you ask it to look up (email addresses, phone numbers, domains and IP addresses) to the DataLink API, which uses third-party data providers to answer. A bootstrap token is sent once to create your API key, which is saved on your computer. The server itself collects no usage data and contacts no other service.
+
+How DataLink handles this data, including how long it is kept and who it is shared with, is set out in the [privacy policy](https://www.datalinkapis.com/legal/privacy).
+
 ## Support and license
 
 We support the official releases published on npm. Released under the [MIT license](LICENSE), without warranty. The license covers this code only; use of DataLink APIs is governed by our [Terms of Service](https://www.datalinkapis.com/legal/terms).
