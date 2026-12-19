@@ -48,7 +48,7 @@ Create a key on the [API Keys](https://www.datalinkapis.com/dashboard/keys) page
 
 | Tool | What it does | Credits |
 |------|--------------|---------|
-| `verify_email` | Validity, deliverability, disposable and role flags | 1 |
+| `verify_email` | Validity, deliverability, catch-all, disposable and role flags | 1 |
 | `lookup_phone` | Line type, carrier, country, reachability for mobiles | 2 |
 | `enrich_domain_ip` | Domain age and records; IP location, VPN, proxy and threat score | 2 per domain, 1 per IP |
 | `audit_lead` | A 0–100 lead quality score with approve, review or reject | 1–5 |
