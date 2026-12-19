@@ -1,6 +1,6 @@
 {
   "name": "@datalinkapis/mcp-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for DataLink APIs: email, phone, domain and IP intelligence, and lead audit, for AI assistants.",
   "license": "MIT",
   "homepage": "https://www.datalinkapis.com/docs/guides/mcp-server",
@@ -37,7 +37,7 @@
     "prepublishOnly": "npm run typecheck && npm test"
   },
   "dependencies": {
-    "@datalinkapis/sdk": "^0.1.0",
+    "@datalinkapis/sdk": "^0.2.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
   },
