@@ -2,20 +2,23 @@ import { DataLinkClient, type ApiResponse } from '@datalinkapis/sdk'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
-import { baseUrl, currentKey, prepareSave, readSaved } from './credentials.js'
+import { KeyLeftInTempFile, baseUrl, currentKey, existingFile, prepareSave } from './credentials.js'
 import { KEYS_URL, NO_KEY, TOKENS_URL, describeError, fail, ok } from './results.js'
 import { VERSION } from './version.js'
 
 /** Run a lookup with whatever key is set up right now, so a key created a moment ago works without a restart. */
-async function withClient(run: (client: DataLinkClient) => Promise<CallToolResult>): Promise<CallToolResult> {
+async function withClient(run: (client: DataLinkClient, source: 'env' | 'file') => Promise<CallToolResult>): Promise<CallToolResult> {
   const current = await currentKey()
   if (!current) return fail(NO_KEY)
   try {
-    return await run(new DataLinkClient({ apiKey: current.key, baseUrl: baseUrl() }))
+    return await run(new DataLinkClient({ apiKey: current.key, baseUrl: baseUrl(), fetch: noRedirects }), current.source)
   } catch (error) {
-    return fail(describeError(error))
+    return fail(describeError(error, current.source))
   }
 }
+
+// The API never redirects. Following one could send the token, or a lead's details, to another host.
+const noRedirects: typeof fetch = (input, init) => fetch(input, { ...init, redirect: 'error' })
 
 const flatten = <T>(r: ApiResponse<T>) => ({
   ...r.data,
@@ -77,7 +80,7 @@ export function createServer(): McpServer {
     },
     async ({ domain, ip, no_cache }) => {
       if (!domain && !ip) return fail('Give a domain, an IP address or both.')
-      return withClient(async (c) => {
+      return withClient(async (c, source) => {
         const [d, i] = await Promise.allSettled([
           domain ? c.domain.enrich({ domain, no_cache }) : Promise.resolve(null),
           ip ? c.ip.enrich({ ip, no_cache }) : Promise.resolve(null),
@@ -85,15 +88,19 @@ export function createServer(): McpServer {
         const result: Record<string, unknown> = {}
         const errors: Record<string, string> = {}
         let used = 0
+        let remaining: number | undefined
+        let cached = true
         for (const [name, settled] of [['domain', d], ['ip', i]] as const) {
-          if (settled.status === 'rejected') errors[name] = describeError(settled.reason)
+          if (settled.status === 'rejected') errors[name] = describeError(settled.reason, source)
           else if (settled.value) {
             result[name] = settled.value.data
             used += settled.value.credits_used
+            remaining = Math.min(remaining ?? Infinity, settled.value.credits_remaining)
+            cached = cached && (settled.value.meta?.cached ?? false)
           }
         }
         if (Object.keys(result).length === 0) return fail(Object.values(errors).join(' '))
-        return ok({ ...result, credits_used: used, ...(Object.keys(errors).length ? { errors } : {}) })
+        return ok({ ...result, credits_used: used, credits_remaining: remaining, cached, ...(Object.keys(errors).length ? { errors } : {}) })
       })
     },
   )
@@ -129,7 +136,7 @@ export function createServer(): McpServer {
         key_name: z.string().min(5).max(100).describe('Name for the key, shown in the dashboard, e.g. "Claude Desktop"'),
         replace_existing: z.boolean().optional().describe('Set to true only if the user asked to replace a key saved earlier'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     },
     async (args) => {
       const run = exchangeQueue.then(() => createApiKey(args))
@@ -145,11 +152,15 @@ async function createApiKey(args: { bootstrap_token: string; key_name: string; r
   if (process.env.DATALINK_API_KEY?.trim()) {
     return fail('DATALINK_API_KEY is already set for this server, and it takes priority over a saved key. The token has not been used.')
   }
-  if ((await readSaved()) && !args.replace_existing) {
-    return fail(
-      'A DataLink API key is already saved on this computer, so the lookup tools work now. The token has not been used. ' +
-        'To replace the saved key (for example because it was revoked), call again with replace_existing set to true.',
-    )
+  const existing = args.replace_existing ? null : await existingFile()
+  if (existing) {
+    const what =
+      existing.baseUrl === baseUrl()
+        ? 'A DataLink API key is already saved on this computer, so the lookup tools work now.'
+        : existing.baseUrl
+          ? `A DataLink API key for a different address (${existing.baseUrl}) is saved on this computer.`
+          : 'A DataLink key file is already on this computer but cannot be read.'
+    return fail(`${what} The token has not been used. To replace the saved key, ask the user, then call again with replace_existing set to true.`)
   }
 
   let slot: Awaited<ReturnType<typeof prepareSave>>
@@ -165,6 +176,7 @@ async function createApiKey(args: { bootstrap_token: string; key_name: string; r
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ bootstrap_token: args.bootstrap_token.trim(), key_name: args.key_name }),
+      redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     })
     const body = (await response.json().catch(() => null)) as Record<string, string> | null
@@ -182,7 +194,13 @@ async function createApiKey(args: { bootstrap_token: string; key_name: string; r
       key_name: args.key_name,
       message: 'API key created and saved on this computer. The lookup tools work now. The user can review or revoke it at ' + KEYS_URL,
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof KeyLeftInTempFile) {
+      return fail(
+        `A key was created (id ${keyId}) and written to ${error.path}, but could not be moved into place. ` +
+          'Ask the user to rename that file to "credentials" in the same folder.',
+      )
+    }
     await slot.discard()
     return fail(
       keyId

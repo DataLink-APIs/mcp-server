@@ -2,7 +2,7 @@
 
 Lets AI assistants that support the [Model Context Protocol](https://modelcontextprotocol.io) verify emails, look up phone numbers, check domains and IP addresses, and score leads with [DataLink APIs](https://www.datalinkapis.com).
 
-Requires Node.js 18 or later.
+Requires Node.js 20 or later.
 
 ## Set up
 
@@ -26,7 +26,7 @@ Restart the assistant, then give it an API key in one of two ways.
 1. Generate a token at [AI Agent Tokens](https://www.datalinkapis.com/dashboard/settings/tokens). It lasts 15 minutes and works once.
 2. Tell your assistant: *"Set up DataLink with this bootstrap token: bt_…"*
 
-The server exchanges the token for an API key and saves it to `~/.datalink/credentials`, readable only by your user. The key is not shown in the chat, and there is nothing to restart. You get an email when the key is created.
+The server exchanges the token for an API key and saves it to `~/.datalink/credentials`, readable only by your user on macOS and Linux (on Windows it has your user folder's usual permissions). The key is not shown in the chat, and there is nothing to restart. You get an email when the key is created, unless you have turned that email off.
 
 ### Option B: set a key yourself
 
@@ -63,7 +63,7 @@ Create a key on the [API Keys](https://www.datalinkapis.com/dashboard/keys) page
 | `PORT` | `3100` | Port for `http` |
 | `DATALINK_BASE_URL` | `https://api.datalinkapis.com/v1` | API address. A saved key is only used with the address that issued it |
 
-With `TRANSPORT=http` the server listens on `http://127.0.0.1:3100/mcp`, for programs on the same computer only. It has no sign-in of its own: anything on your computer that can reach the port can spend your credits. Do not expose it through a proxy or tunnel.
+With `TRANSPORT=http` the server listens on `http://127.0.0.1:3100/mcp`, for programs on the same computer only. It has no sign-in of its own: anything on your computer that can reach the port, including other people signed in to it, can spend your credits or replace the saved key. Do not expose it through a proxy or tunnel.
 
 ## Keeping your key safe
 

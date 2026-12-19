@@ -29,6 +29,11 @@ before(async () => {
         res.end(JSON.stringify(payload))
       }
       if (req.url === '/v1/bootstrap/exchange') {
+        if (body.key_name === 'Redirect me') {
+          res.writeHead(307, { Location: '/elsewhere' })
+          return res.end()
+        }
+        if (body.key_name === 'Too many') return send(429, { error: 'RATE_LIMIT_EXCEEDED', message: 'Slow down', status: 429 })
         if (body.key_name === 'Taken name') return send(409, { error: 'KEY_NAME_TAKEN', message: 'You already have a key with this name.', status: 409 })
         if (!body.bootstrap_token.startsWith('bt_good') || spent.has(body.bootstrap_token)) {
           return send(401, { error: 'INVALID_BOOTSTRAP_TOKEN', message: 'invalid', status: 401 })
@@ -201,7 +206,76 @@ test('HTTP mode answers local requests and refuses other hosts and web origins',
     assert.equal((await post({ Host: 'evil.example' })).status, 403)
     assert.equal((await post({ Origin: 'https://evil.example' })).status, 403)
     assert.equal((await post({ Origin: 'null' })).status, 403)
+    // a hostile path must not take the server down
+    const hostile = await new Promise((resolve, reject) =>
+      httpRequest({ host: '127.0.0.1', port, path: '//[' }, (res) => resolve(res.statusCode)).on('error', reject).end(),
+    )
+    assert.equal(hostile, 404)
+    assert.equal((await post({})).status, 200)
   } finally {
     child.kill()
   }
+})
+
+test('redirects are not followed, and a 429 from the exchange saves nothing', async () => {
+  const home = await newHome()
+  const { client, call } = await connect(home)
+  calls.length = 0
+  assert.ok((await call('create_api_key', { bootstrap_token: 'bt_good_6', key_name: 'Redirect me' })).error)
+  assert.deepEqual(calls.map((c) => c.path), ['/v1/bootstrap/exchange'])
+  const limited = await call('create_api_key', { bootstrap_token: 'bt_good_6', key_name: 'Too many' })
+  assert.ok(limited.error && limited.text.includes('RATE_LIMIT_EXCEEDED'))
+  await assert.rejects(stat(credFile(home)))
+  await client.close()
+})
+
+test('a key for another address, an unreadable file or a folder in the way is never overwritten by accident', async () => {
+  for (const content of [JSON.stringify({ api_key: KEY, base_url: 'https://api.datalinkapis.com/v1' }), 'not json']) {
+    const home = await newHome()
+    await mkdir(path.join(home, '.datalink'), { recursive: true })
+    await writeFile(credFile(home), content)
+    const { client, call } = await connect(home)
+    calls.length = 0
+    const r = await call('create_api_key', { bootstrap_token: 'bt_good_7', key_name: 'Claude Desktop' })
+    assert.ok(r.error && r.text.includes('has not been used'), r.text)
+    assert.equal(calls.length, 0)
+    assert.equal(await readFile(credFile(home), 'utf8'), content)
+    await client.close()
+  }
+  const home = await newHome()
+  await mkdir(credFile(home), { recursive: true })
+  const { client, call } = await connect(home)
+  calls.length = 0
+  const r = await call('create_api_key', { bootstrap_token: 'bt_good_8', key_name: 'Claude Desktop', replace_existing: true })
+  assert.ok(r.error && r.text.includes('has not been used'), r.text)
+  assert.equal(calls.length, 0)
+  await client.close()
+})
+
+test('a rejected saved key says how to replace it', async () => {
+  const home = await newHome()
+  await mkdir(path.join(home, '.datalink'), { recursive: true })
+  await writeFile(credFile(home), JSON.stringify({ api_key: 'dl_live_revoked', base_url: base }))
+  const { client, call } = await connect(home)
+  const r = await call('verify_email', { email: 'a@b.co' })
+  assert.ok(r.error && r.text.includes('replace_existing') && !r.text.includes('dl_live_'))
+  await client.close()
+})
+
+const run = (env) =>
+  new Promise((resolve) => {
+    const child = spawn(process.execPath, [SERVER], { env: { PATH: process.env.PATH, ...env } })
+    let stderr = ''
+    child.stderr.on('data', (d) => (stderr += d))
+    child.on('exit', (code) => resolve({ code, stderr }))
+  })
+
+test('plain http to another machine is refused, and a busy port exits cleanly', async () => {
+  const bad = await run({ HOME: await newHome(), DATALINK_BASE_URL: 'http://example.com/v1' })
+  assert.equal(bad.code, 1)
+  assert.match(bad.stderr, /must use https/)
+  const busy = await run({ HOME: await newHome(), TRANSPORT: 'http', PORT: String(api.address().port) })
+  assert.equal(busy.code, 1)
+  assert.match(busy.stderr, /EADDRINUSE/)
+  assert.doesNotMatch(busy.stderr, /node:events/)
 })

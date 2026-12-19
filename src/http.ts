@@ -27,10 +27,11 @@ export function startHttp(port: number): Server {
       res.writeHead(status, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message }, id: null }))
     }
-    if (!isLocalRequest(req)) return reply(403, 'Only local requests are accepted')
-    if (new URL(req.url ?? '/', 'http://localhost').pathname !== '/mcp') return reply(404, 'Use /mcp')
-    if (req.method !== 'POST') return reply(405, 'Method not allowed')
     try {
+      if (!isLocalRequest(req)) return reply(403, 'Only local requests are accepted')
+      // Compared as text: parsing a hostile path (for example "//[") can throw
+      if (req.url?.split('?')[0] !== '/mcp') return reply(404, 'Use /mcp')
+      if (req.method !== 'POST') return reply(405, 'Method not allowed')
       // Stateless: a fresh server and transport per request
       const server = createServer()
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
@@ -44,6 +45,10 @@ export function startHttp(port: number): Server {
       console.error('[datalink] request failed:', (error as Error).name)
       if (!res.headersSent) reply(500, 'Internal error')
     }
+  })
+  http.on('error', (error: NodeJS.ErrnoException) => {
+    console.error(`[datalink] cannot listen on port ${port}: ${error.code ?? error.message}`)
+    process.exit(1)
   })
   http.listen(port, '127.0.0.1', () => console.error(`[datalink] listening on http://127.0.0.1:${port}/mcp`))
   return http
