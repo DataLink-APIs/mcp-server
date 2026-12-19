@@ -4,6 +4,8 @@ Lets AI assistants that support the [Model Context Protocol](https://modelcontex
 
 Requires Node.js 20 or later.
 
+[![DataLink MCP server on Glama](https://glama.ai/mcp/servers/DataLink-APIs/mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/DataLink-APIs/mcp-server)
+
 ## Set up
 
 Add the server to your assistant's MCP configuration. For Claude Desktop this is `claude_desktop_config.json`:
