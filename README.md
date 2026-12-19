@@ -71,9 +71,9 @@ The saved key is not shown in the conversation, but it is an ordinary file. An a
 
 ## Privacy Policy
 
-The server sends what you ask it to look up (email addresses, phone numbers, domains and IP addresses) to the DataLink API, which uses third-party data providers to answer. A bootstrap token is sent once to create your API key, which is saved on your computer. The server itself collects no usage data and contacts no other service.
+The server sends what you ask it to look up (email addresses, phone numbers, domains and IP addresses) to the DataLink API, which uses third-party data providers to answer. A bootstrap token and the key name are sent once to create your API key, which is saved on your computer and sent with each lookup. The server itself collects no usage data, and contacts no other service unless you change `DATALINK_BASE_URL`.
 
-How DataLink handles this data, including how long it is kept and who it is shared with, is set out in the [privacy policy](https://www.datalinkapis.com/legal/privacy).
+How DataLink handles personal data is set out in the [privacy policy](https://www.datalinkapis.com/legal/privacy).
 
 ## Support and license
 

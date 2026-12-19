@@ -52,4 +52,4 @@ jobs:
         run: |
           until npm view "@datalinkapis/mcp-server@${GITHUB_REF_NAME#v}" version --prefer-online 2>/dev/null | grep -q .; do sleep 20; done
       - run: ./mcp-publisher login github-oidc
-      - run: ./mcp-publisher publish
+      - run: ./mcp-publisher publish --skip-existing
