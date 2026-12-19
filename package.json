@@ -1,0 +1,48 @@
+{
+  "name": "@datalinkapis/mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server for DataLink APIs: email, phone, domain and IP intelligence, and lead audit, for AI assistants.",
+  "license": "MIT",
+  "homepage": "https://www.datalinkapis.com/docs/guides/mcp-server",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DataLink-APIs/mcp-server.git"
+  },
+  "keywords": [
+    "mcp",
+    "model context protocol",
+    "datalink",
+    "email verification",
+    "phone lookup",
+    "lead scoring",
+    "ai agents"
+  ],
+  "type": "module",
+  "bin": {
+    "datalink-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "rm -rf dist && tsc && chmod +x dist/index.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@datalinkapis/sdk": "^0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3"
+  }
+}
