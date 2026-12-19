@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.DataLink-APIs/mcp-server",
+  "title": "DataLink APIs",
+  "description": "Verify emails and phones, check domains and IPs, and score leads from your AI assistant.",
+  "websiteUrl": "https://www.datalinkapis.com/docs/guides/mcp-server",
+  "repository": {
+    "url": "https://github.com/DataLink-APIs/mcp-server",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@datalinkapis/mcp-server",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "DATALINK_API_KEY",
+          "description": "DataLink API key. Optional: the create_api_key tool can create one from a bootstrap token.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

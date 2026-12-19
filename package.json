@@ -1,6 +1,7 @@
 {
   "name": "@datalinkapis/mcp-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "mcpName": "io.github.DataLink-APIs/mcp-server",
   "description": "MCP server for DataLink APIs: email, phone, domain and IP intelligence, and lead audit, for AI assistants.",
   "license": "MIT",
   "homepage": "https://www.datalinkapis.com/docs/guides/mcp-server",
