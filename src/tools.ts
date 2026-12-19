@@ -47,7 +47,9 @@ export function createServer(): McpServer {
       title: 'Verify an email address',
       description:
         'Check an email address before sending outreach or importing a lead. Returns whether it is valid and deliverable, ' +
-        'the syntax, MX and SMTP results, and whether it is disposable, a role address, a free provider or a known spam trap. Costs 1 credit.',
+        'the syntax, MX and SMTP results, and whether it is disposable, a role address, a free provider or a known spam trap. ' +
+        'valid true with deliverable false means the domain accepts mail for any address (catch-all), so the mailbox cannot be confirmed either way: ' +
+        'report it as unconfirmed, not as a bad address. Costs 1 credit.',
       inputSchema: { email, no_cache: noCache },
       annotations: LOOKUP,
     },
